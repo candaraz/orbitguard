@@ -1,0 +1,9 @@
+Agent: GD3BKECXORMPWN5OZIRFWO5PNVBH7O2GOOYZBHW6XFMDM2XAW2PYF4ZL
+Guard: GDPWQHOGQGL2UECZHSKGEWVEY7DHTKNPDMFJ2K74P5BUXTOGOX75XEUK
+Recipient: GDCT4SICXSD7EWIT6UM3QHRM6XSDO3JS2ORYKSP2P7JFCEHEK35EEUE5
+Thresholds: {"low_threshold":1,"med_threshold":2,"high_threshold":2} Signers: [{"key":"GD3BKECXORMPWN5OZIRFWO5PNVBH7O2GOOYZBHW6XFMDM2XAW2PYF4ZL","weight":1},{"key":"GDPWQHOGQGL2UECZHSKGEWVEY7DHTKNPDMFJ2K74P5BUXTOGOX75XEUK","weight":1}]
+Multisig setup tx: e28aa7ab7e0a9253affec597aad08e14df09dfe416bc91aba703d04fd6ef79e6
+APPROVED payment: decision=APPROVE tx=8103e28e578f9dd7f191203e012fa3d20e2c4ede08d4aca3106588be5156c375 intentHash=010fcad5ef01d9dc47f864d1103c183327bede6e80767a2d71616699b64e9d47
+DENIED over-limit: decision=DENY code=OVER_TX_LIMIT submitted=false
+DENIED allowlist: decision=DENY code=NOT_ALLOWLISTED submitted=false
+Agent-only payment proof: rejected=true resultCodes={"transaction":"tx_failed","operations":["op_bad_auth"]}

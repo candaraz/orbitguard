@@ -1,0 +1,22 @@
+{
+  "name": "orbitguard",
+  "version": "1.0.0",
+  "description": "Policy co-signer for AI-agent wallets on Stellar — multisig-enforced spending guardrails",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs",
+    "test": "test"
+  },
+  "scripts": {
+    "test": "node --test test/policy.test.js",
+    "start": "node src/server.js",
+    "setup": "node scripts/setup-testnet.js",
+    "demo": "node scripts/demo.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@stellar/stellar-sdk": "^13.3.0"
+  }
+}

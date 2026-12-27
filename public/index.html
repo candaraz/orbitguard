@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OrbitGuard — policy co-signer for AI agent wallets on Stellar</title>
+<style>
+:root{--bg:#0b1020;--card:#141b33;--line:#26305a;--tx:#e8ecff;--mut:#9aa6d8;--ok:#2ee6a8;--no:#ff6b81;--acc:#7c5cff}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(1000px 500px at 80% -10%,#2a1e5c,var(--bg));color:var(--tx)}
+.wrap{max-width:960px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:34px;margin:6px 0 4px}.sub{color:var(--mut);max-width:680px;line-height:1.5}
+.badge{display:inline-block;background:#1d2a52;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:12px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px}@media(max-width:720px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.card h2{margin:0 0 12px;font-size:16px;letter-spacing:.02em}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed #222c52;font-size:13px}
+.kv b{font-weight:600}.mono{font-family:ui-monospace,Menlo,monospace;font-size:11px;word-break:break-all;color:var(--mut)}
+label{display:block;font-size:12px;color:var(--mut);margin:12px 0 4px}
+input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0e1530;color:var(--tx);font-size:14px}
+button{margin-top:16px;width:100%;padding:12px;border:0;border-radius:12px;background:linear-gradient(90deg,var(--acc),#4f8cff);color:#fff;font-weight:700;cursor:pointer}
+button.ghost{background:#1d2a52;border:1px solid var(--line)}
+.result{margin-top:14px;border-radius:12px;padding:12px;font-size:13px;display:none}
+.result.ok{display:block;background:#0d2b22;border:1px solid #14532d}
+.result.no{display:block;background:#2b0d16;border:1px solid #5c1a2a}
+table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:7px 6px;border-bottom:1px solid #222c52;text-align:left;vertical-align:top}
+.pill{border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700}
+.pill.ok{background:#0d2b22;color:var(--ok)}.pill.no{background:#2b0d16;color:var(--no)}
+a{color:#9db4ff}.foot{color:var(--mut);font-size:12px;margin-top:26px;line-height:1.6}
+</style></head><body><div class="wrap">
+<span class="badge">Stellar testnet · multisig enforcement</span>
+<h1>🛰️ OrbitGuard</h1>
+<p class="sub">A policy co-signer for AI-agent wallets. The agent account is a real Stellar
+multisig (agent&nbsp;1 + guard&nbsp;1, payment threshold&nbsp;2), so the agent
+<b>cannot pay alone</b> — the network rejects it. The guard co-signs only when the
+owner's policy approves the exact payment.</p>
+
+<div class="grid">
+<section class="card"><h2>Agent wallet (on-chain)</h2><div id="status">Loading…</div>
+<button class="ghost" id="prove">Prove the agent cannot pay alone</button>
+<div class="result" id="proveResult"></div></section>
+
+<section class="card"><h2>Agent proposes a payment</h2>
+<label>Destination (allowlisted recipient prefilled)</label><input id="to">
+<label>Amount (XLM, per-tx limit 25, daily cap 60)</label><input id="amount" type="number" value="10" min="0" step="any">
+<label>Memo (required by policy)</label><input id="memo" value="api credits for research agent">
+<button id="propose">Propose payment</button>
+<div class="result" id="result"></div></section>
+</div>
+
+<section class="card" style="margin-top:16px"><h2>Audit trail — every verdict, hash-bound</h2>
+<div id="audit">No proposals yet.</div></section>
+
+<p class="foot">Try breaking it: raise the amount above 25, clear the memo, or change one
+character of the destination — the guard refuses to co-sign and nothing moves.
+Approved payments carry the intent hash as the transaction memo, verifiable on
+<a href="https://stellar.expert/explorer/testnet" target="_blank" rel="noreferrer">stellar.expert testnet</a>.</p>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const short=s=>s?s.slice(0,6)+'…'+s.slice(-6):'—';
+async function load(){
+  const s=await (await fetch('/api/status')).json();
+  $('to').value=s.recipient;
+  $('status').innerHTML=[
+    ['Agent account',short(s.agent)],['Guard signer',short(s.guard)],
+    ['Balance',s.balance+' XLM (testnet)'],
+    ['Thresholds','low '+s.thresholds.low_threshold+' · med '+s.thresholds.med_threshold+' · high '+s.thresholds.high_threshold],
+    ['Signers',s.signers.map(x=>short(x.key)+' w'+x.weight).join(' + ')],
+    ['Spent today',s.spentToday+' / '+s.policy.dailyCap+' XLM'],
+  ].map(([k,v])=>`<div class="kv"><span>${k}</span><b>${v}</b></div>`).join('')
+   +`<div class="mono" style="margin-top:8px">agent ${s.agent}<br>guard ${s.guard}<br>recipient ${s.recipient}</div>`;
+  $('audit').innerHTML=s.audit.length?'<table><tr><th>Verdict</th><th>Payment</th><th>Reason</th><th>Tx</th></tr>'+
+    s.audit.map(e=>`<tr><td><span class="pill ${e.decision==='APPROVE'?'ok':'no'}">${e.decision}</span></td>
+    <td>${e.intent.amount} XLM → ${short(e.intent.to)}<br><span class="mono">${e.hash.slice(0,16)}…</span></td>
+    <td>${e.reason}</td><td>${e.txHash?`<a target="_blank" rel="noreferrer" href="https://stellar.expert/explorer/testnet/tx/${e.txHash}">${short(e.txHash)}</a>`:'—'}</td></tr>`).join('')+'</table>'
+    :'No proposals yet.';
+}
+$('propose').onclick=async()=>{
+  $('propose').disabled=true;
+  const r=await (await fetch('/api/propose',{method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify({to:$('to').value.trim(),amount:$('amount').value,memo:$('memo').value})})).json();
+  const el=$('result');el.className='result '+(r.decision==='APPROVE'?'ok':'no');
+  el.innerHTML=r.decision==='APPROVE'
+    ?`✅ <b>APPROVED &amp; co-signed.</b> Payment submitted: <a target="_blank" rel="noreferrer" href="https://stellar.expert/explorer/testnet/tx/${r.txHash}">${short(r.txHash)}</a>`
+    :`⛔ <b>DENIED — guard did not co-sign.</b> ${r.reason} (${r.code}). Nothing moved.`;
+  $('propose').disabled=false;load();
+};
+$('prove').onclick=async()=>{
+  $('prove').disabled=true;
+  const r=await (await fetch('/api/prove',{method:'POST'})).json();
+  const el=$('proveResult');el.className='result '+(r.rejected?'ok':'no');
+  el.innerHTML=r.rejected
+    ?`✅ <b>Network rejected the agent-only payment</b> (${JSON.stringify(r.resultCodes)}). Enforcement is on-chain, not a promise.`
+    :'⚠️ Agent-only payment went through — enforcement broken!';
+  $('prove').disabled=false;
+};
+load();
+</script></body></html>

@@ -22,3 +22,6 @@ All transactions below are real testnet transactions, verifiable on
 - **Agent-only payment** (signed by agent, no guard): submitted to Horizon testnet and **rejected by the network** with result codes `{"transaction":"tx_failed","operations":["op_bad_auth"]}`. This is the enforcement proof: without the guard signature the agent cannot move funds, regardless of what any off-chain software says.
 
 Raw demo output: `docs/evidence-run.txt`. Reproduce with `npm run demo` (uses your own setup keys).
+
+## Adversarial test evidence (local, deterministic, fake Horizon)
+19/19 tests pass (`npm test`): concurrent cap race (exactly 6/10 execute at cap 60), duplicate/replay denied, UTC daily rollover, restart persistence, unauthorized policy change refused, tx tampering (amount/destination/memo) refused, failed-submit cap rollback, rolling 1-hour cap boundary burst, agent API-credit purchase + injected drain denied. See `test/adversarial.test.js`.

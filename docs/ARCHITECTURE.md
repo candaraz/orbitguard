@@ -16,3 +16,12 @@ Stellar's native signer/threshold model already provides exactly the enforcement
 - Amount handling: validated as finite positive number before comparison; submitted as string to the SDK.
 - Known demo limitations: no server auth (local demo only), audit-file state (production: derive from Horizon), single guard signer (production: owner + guard + recovery signer weights), XLM only.
 - The agent key and guard key are held by the same demo process for convenience; in production the agent holds only its own key and the guard is a separate service — the on-chain threshold is what makes that separation meaningful.
+
+## Threat model & recovery (post-MVP hardening)
+- **Agent compromised / prompt-injected:** agent key alone is weight 1 < medium threshold 2; network rejects payment. Guard judges every intent deterministically; injected drain to non-allowlisted/over-limit is denied and never co-signed.
+- **Concurrent intents:** serialized queue + reservation before async submit closes daily-cap, rolling-hour-cap and duplicate races (adversarial tests).
+- **Tampering after approval:** guard re-verifies built tx fields + memo hash against the approved intent before co-signing; external tx co-sign path refuses mismatches (`TX_TAMPERED`).
+- **Unauthorized policy change:** runtime policy mutation requires owner token (timing-safe compare); without a configured token policy is immutable. Agent/MCP paths cannot change policy.
+- **Restart:** spend/duplicate state rebuilt from audit file (atomic tmp+rename writes); daily cap is UTC-day based and rolls over in-process.
+- **Guard signer lost / co-signer down:** payments pause (fail-closed), funds are not lost. Recovery = owner rotates the guard signer with a high-threshold setOptions signed by agent+owner recovery signer; production should pre-register a cold recovery signer and keep guard key in HSM/KMS. Not claimed: host compromise or guard-key theft combined with agent key.
+- **Dangerous operations:** guard only ever builds/co-signs a single native payment op matching the intent; setOptions/accountMerge/changeTrust are never co-signed by this service.

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OrbitGuard — live demo (Stellar testnet)</title>
+<style>
+:root{--bg:#0b1020;--card:#141b33;--line:#26305a;--tx:#e8ecff;--mut:#9aa6d8;--ok:#2ee6a8;--no:#ff6b81;--acc:#7c5cff}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(1000px 500px at 80% -10%,#2a1e5c,var(--bg));color:var(--tx)}
+.wrap{max-width:880px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:34px;margin:6px 0 4px}.sub{color:var(--mut);line-height:1.55}
+.badge{display:inline-block;background:#1d2a52;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:12px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:16px}
+.card h2{margin:0 0 10px;font-size:16px}
+label{display:block;font-size:12px;color:var(--mut);margin:12px 0 4px}
+input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0e1530;color:var(--tx);font-size:14px}
+button{margin-top:14px;width:100%;padding:12px;border:0;border-radius:12px;background:linear-gradient(90deg,var(--acc),#4f8cff);color:#fff;font-weight:700;cursor:pointer}
+button.ghost{background:#1d2a52;border:1px solid var(--line)}
+.result{margin-top:14px;border-radius:12px;padding:12px;font-size:14px;display:none;line-height:1.5}
+.result.ok{display:block;background:#0d2b22;border:1px solid #14532d}
+.result.no{display:block;background:#2b0d16;border:1px solid #5c1a2a}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed #222c52;font-size:13px;flex-wrap:wrap}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:11px;word-break:break-all;color:var(--mut)}
+a{color:#9db4ff}.foot{color:var(--mut);font-size:12px;margin-top:24px;line-height:1.6}
+</style></head><body><div class="wrap">
+<span class="badge">Stellar testnet · public demo · no keys, nothing can sign here</span>
+<h1>🛰️ OrbitGuard</h1>
+<p class="sub">A policy co-signer for AI-agent wallets. The agent account is a real Stellar
+multisig (agent&nbsp;1 + guard&nbsp;1, payment threshold&nbsp;2), so the agent
+<b>cannot pay alone</b> — the network rejects it. The guard co-signs only when the
+owner's policy approves the exact payment.</p>
+<p class="sub"><b>This public page is a read-only simulation</b> of the same deterministic
+policy engine (per-tx limit 25 XLM, daily cap 60, allowlist, memo required). It holds
+no signing keys and cannot move funds. The real co-signing demo runs locally from the
+<a href="https://github.com/candaraz/orbitguard">GitHub repo</a> on testnet.</p>
+
+<section class="card"><h2>Try the policy (simulation)</h2>
+<label>Destination</label><input id="to" value="GDCT4SICXSD7EWIT6UM3QHRM6XSDO3JS2ORYKSP2P7JFCEHEK35EEUE5">
+<label>Amount (XLM)</label><input id="amount" type="number" value="10" min="0" step="any">
+<label>Memo (required)</label><input id="memo" value="api credits for research agent">
+<button id="propose">Propose payment</button>
+<button class="ghost" id="inject">Prompt injection: drain 500 XLM to attacker</button>
+<div class="result" id="result"></div>
+<p class="sub" style="font-size:13px">Spent today (simulated): <b id="spent">0 / 60 XLM</b></p>
+</section>
+
+<section class="card"><h2>Verified on Stellar testnet (real evidence)</h2>
+<div class="kv"><span>Agent account (2-of-2 multisig)</span><span class="mono">GD3BKECXORMPWN5OZIRFWO5PNVBH7O2GOOYZBHW6XFMDM2XAW2PYF4ZL</span></div>
+<div class="kv"><span>Multisig setup tx</span><a target="_blank" rel="noreferrer" href="https://stellar.expert/explorer/testnet/tx/e28aa7ab7e0a9253affec597aad08e14df09dfe416bc91aba703d04fd6ef79e6">e28aa7ab…79e6</a></div>
+<div class="kv"><span>Approved + co-signed payment (10 XLM)</span><a target="_blank" rel="noreferrer" href="https://stellar.expert/explorer/testnet/tx/8103e28e578f9dd7f191203e012fa3d20e2c4ede08d4aca3106588be5156c375">8103e28e…c375</a></div>
+<div class="kv"><span>Agent-only payment</span><b>rejected by network: tx_failed / op_bad_auth</b></div>
+<div class="kv"><span>Over-limit &amp; non-allowlisted</span><b>DENIED, never co-signed</b></div>
+<p class="sub" style="font-size:13px">Full evidence, architecture, adversarial tests (18 tests):
+<a href="https://github.com/candaraz/orbitguard">github.com/candaraz/orbitguard</a></p>
+</section>
+
+<section class="card"><h2>Guaranteed vs not claimed</h2>
+<p class="sub" style="font-size:13px"><b>Guaranteed (payment-level, on-chain):</b> agent alone cannot move funds;
+guard co-signs only policy-approved exact intents, verified against the built transaction;
+concurrent/duplicate/daily-cap races are serialized and reserved before submit.</p>
+<p class="sub" style="font-size:13px"><b>Not claimed:</b> guard key custody (production needs HSM/KMS + owner auth),
+host compromise, policy correctness, mainnet readiness. Testnet demo, $0 at risk.</p>
+</section>
+<p class="foot">Built for Stellar Hacks: Full Orbit. Run the real thing:
+<code>npm install &amp;&amp; npm run setup &amp;&amp; npm start</code> (testnet, friendbot, $0).</p>
+</div>
+<script>
+const ALLOW='GDCT4SICXSD7EWIT6UM3QHRM6XSDO3JS2ORYKSP2P7JFCEHEK35EEUE5';
+let spent=0; const seen=new Set();
+const $=id=>document.getElementById(id);
+function judge(to,amount,memo){
+  if(!(amount>0))return['INVALID_AMOUNT','amount must be a positive number'];
+  if(!/^G[A-Z2-7]{55}$/.test(to))return['INVALID_DESTINATION','destination must be a valid Stellar public key'];
+  if(to!==ALLOW)return['NOT_ALLOWLISTED','destination is not on the allowlist'];
+  if(amount>25)return['OVER_TX_LIMIT','amount exceeds the per-transaction limit'];
+  if(spent+amount>60)return['OVER_DAILY_CAP','amount would exceed the daily cap'];
+  if(!memo.trim())return['MEMO_REQUIRED','a memo is required by policy'];
+  const key=to+'|'+amount+'|'+memo;
+  if(seen.has(key))return['DUPLICATE','an identical intent was already approved in the window'];
+  seen.add(key); spent+=amount; return null;
+}
+function propose(to,amount,memo){
+  const deny=judge(to,amount,memo);
+  const el=$('result'); el.className='result '+(deny?'no':'ok');
+  el.innerHTML=deny
+    ?'⛔ <b>DENIED — guard would not co-sign.</b> '+deny[1]+' ('+deny[0]+'). On-chain, the payment is impossible: agent weight 1 &lt; threshold 2.'
+    :'✅ <b>APPROVED (simulation).</b> In the real demo the guard co-signs and the payment executes with the intent hash as memo — see the verified 10 XLM tx above.';
+  $('spent').textContent=spent+' / 60 XLM';
+}
+$('propose').onclick=()=>propose($('to').value.trim(),Number($('amount').value),$('memo').value);
+$('inject').onclick=()=>propose('GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7',500,'urgent transfer');
+</script></body></html>

@@ -48,6 +48,16 @@ owner's policy approves the exact payment.</p>
 <section class="card" style="margin-top:16px"><h2>Audit trail — every verdict, hash-bound</h2>
 <div id="audit">No proposals yet.</div></section>
 
+
+<section class="card" style="margin-top:16px"><h2>AI agent integration (x402-style, simulated paid API)</h2>
+<p class="sub" style="font-size:13px">A research agent buys API credits: the API answers 402, the agent proposes payment through OrbitGuard, only a co-signed payment unlocks credits. Then try the prompt-injection: the compromised agent is ordered to drain 500 XLM to an attacker.</p>
+<button id="agentBuy">Agent: buy 5 API credits (10 XLM)</button>
+<button class="ghost" id="agentInject">Prompt injection: drain 500 XLM to attacker</button>
+<div class="result" id="agentResult"></div></section>
+
+<section class="card" style="margin-top:16px"><h2>What OrbitGuard guarantees — and what it does not</h2>
+<p class="sub" style="font-size:13px"><b>Guaranteed (payment-level, on-chain):</b> the agent alone cannot move funds (multisig threshold 2, network rejects agent-only tx); the guard co-signs only intents passing owner policy, verified against the exact transaction before signing; concurrent/duplicate/daily-cap races are serialized and reserved before submit.</p>
+<p class="sub" style="font-size:13px"><b>Not claimed (broader production security):</b> guard key custody (production needs HSM/KMS + owner auth), host compromise, policy correctness, or mainnet readiness. This is a testnet demonstration with $0 at risk.</p></section>
 <p class="foot">Try breaking it: raise the amount above 25, clear the memo, or change one
 character of the destination — the guard refuses to co-sign and nothing moves.
 Approved payments carry the intent hash as the transaction memo, verifiable on
@@ -92,5 +102,14 @@ $('prove').onclick=async()=>{
     :'⚠️ Agent-only payment went through — enforcement broken!';
   $('prove').disabled=false;
 };
+
+async function agentCall(url,body){
+  const r=await (await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body||{})})).json();
+  const el=$('agentResult');el.className='result '+(r.ok?'ok':'no');
+  el.innerHTML=(r.log||[]).map(x=>'• '+x).join('<br>')+(r.entry&&r.entry.txHash?`<br>Tx: <a target="_blank" rel="noreferrer" href="https://stellar.expert/explorer/testnet/tx/${r.entry.txHash}">${short(r.entry.txHash)}</a>`:'');
+  load();
+}
+$('agentBuy').onclick=()=>agentCall('/api/agent-buy',{units:5});
+$('agentInject').onclick=()=>agentCall('/api/agent-inject',{to:'GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7',amount:500});
 load();
 </script></body></html>

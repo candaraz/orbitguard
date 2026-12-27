@@ -1,4 +1,8 @@
-# 🛰️ OrbitGuard
+# 🛰️ OrbitGuard Co-Signer
+
+*Native 2-of-2 multisig, no vault custody — not a smart-contract vault.*
+
+**▶ Public demo (no wallet, mobile-friendly): https://candaraz.github.io/orbitguard/** · **🎬 Video: [docs/demo.mp4](docs/demo.mp4)**
 
 **A policy co-signer for AI-agent wallets on Stellar.** Agent payments (x402/MPP) went live in 2026 — but who stops an agent from overspending, paying the wrong address, or double-paying? Most "guardrails" only *advise*. OrbitGuard *enforces*: the agent's Stellar account is a real multisig, so a payment the policy rejects **cannot execute at all**.
 
@@ -36,7 +40,8 @@ npm install
 npm run setup   # creates agent/guard/recipient testnet accounts + 2-of-2 multisig
                 # secrets go to ~/.private/stellar-hacks/keys.json (mode 600)
 npm start       # dashboard at http://localhost:4173
-npm test        # policy engine unit tests (10 tests)
+npm test        # 19 tests: policy unit + adversarial (concurrency, replay, tampering…)
+npm run mcp     # MCP server: agents check policy / buy credits via the guard
 npm run demo    # scripted end-to-end evidence run against testnet
 ```
 
@@ -57,10 +62,23 @@ Environment: `PORT` (default 4173), `ORBITGUARD_KEYS` (path to keys file), `ORBI
 
 Full details: [docs/EVIDENCE.md](docs/EVIDENCE.md) · Architecture & security notes: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
+## AI-agent integration + MCP
+
+A research agent buys API credits from a simulated x402-style paid API (HTTP 402 → propose → guard co-signs → credits unlock), and a prompt-injected drain order is denied by the guard — try both from the dashboard. Agents can also use the guard over **MCP** (`npm run mcp`, tools: `orbitguard_check_policy`, `orbitguard_buy_api_credits`, `orbitguard_audit`) without ever seeing signing keys. The paid API is a local simulation, labelled as such; the guard, policy and Stellar payment are real testnet.
+
+## Adversarial hardening (19 tests)
+
+Concurrent proposals are serialized and the daily/rolling-hour cap + duplicate slot are reserved **before** the async submit, so races cannot pass the cap or double-pay. Daily cap is defined on UTC days and rolls over without restart; restart rebuilds spend/duplicate state from the atomically-written audit file. The guard re-verifies the built transaction (source, op, destination, amount, asset, memo hash) against the approved intent before co-signing — tampering aborts. Policy changes require an owner token (`ORBITGUARD_OWNER_TOKEN`); the agent path cannot mutate policy. See `test/adversarial.test.js`.
+
+## Guaranteed vs not claimed
+
+**Guaranteed (payment-level, on-chain):** the agent alone cannot move funds (multisig threshold 2; network rejects agent-only tx); the guard co-signs only policy-approved exact intents; cap/duplicate races are closed as tested above.
+**Not claimed (broader production security):** guard key custody (production needs HSM/KMS + owner auth), host compromise, policy correctness, mainnet readiness. If the guard signer is lost, funds need signer rotation by the owner (high-threshold op) — recovery procedure in `docs/ARCHITECTURE.md`.
+
 ## Honest limitations
 
-- Demo server has no authentication — it is a local demo holding testnet keys; production would put the guard behind owner auth and an HSM/KMS.
-- Policy state (daily spend, duplicate window) is kept in a local audit file; production would derive spend from Horizon history.
+- Demo server is a local demo holding testnet keys; production would put the guard behind owner auth and an HSM/KMS.
+- Policy state is kept in a local audit file; production would derive spend from Horizon history.
 - XLM only in this version; the policy engine already models allowed assets for extension to USDC etc.
 - Built during Stellar Hacks: Full Orbit (Dec 2026). Testnet only; no mainnet funds.
 

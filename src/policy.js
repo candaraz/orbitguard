@@ -15,6 +15,7 @@ const REASONS = {
   NOT_ALLOWLISTED: 'destination is not on the allowlist',
   OVER_TX_LIMIT: 'amount exceeds the per-transaction limit',
   OVER_DAILY_CAP: 'amount would exceed the daily cap',
+  OVER_HOURLY_CAP: 'amount would exceed the rolling 1-hour cap',
   MEMO_REQUIRED: 'a memo is required by policy',
   DUPLICATE: 'an identical intent was already approved in the window',
   ASSET_NOT_ALLOWED: 'asset is not allowed by policy',
@@ -52,12 +53,18 @@ function evaluate(policy, intent, state, now = Date.now()) {
   if (policy.allowlist && policy.allowlist.length > 0 && !policy.allowlist.includes(intent.to)) {
     return deny('NOT_ALLOWLISTED');
   }
-  if (amount > policy.perTxLimit) return deny('OVER_TX_LIMIT');
-  if ((state.spentToday || 0) + amount > policy.dailyCap) return deny('OVER_DAILY_CAP');
-  if (policy.requireMemo && !(intent.memo && String(intent.memo).trim())) return deny('MEMO_REQUIRED');
   const windowMs = policy.duplicateWindowMs ?? 10 * 60 * 1000;
   const seenAt = state.approvedHashes && state.approvedHashes.get(hash);
   if (seenAt !== undefined && now - seenAt < windowMs) return deny('DUPLICATE');
+  if (amount > policy.perTxLimit) return deny('OVER_TX_LIMIT');
+  if ((state.spentToday || 0) + amount > policy.dailyCap) return deny('OVER_DAILY_CAP');
+  if (policy.rollingHourCap) {
+    const hourAgo = now - 3600000;
+    const spentHour = (state.approvedEvents || [])
+      .filter((e) => e.ts > hourAgo).reduce((a, e) => a + Number(e.amount), 0);
+    if (spentHour + amount > policy.rollingHourCap) return deny('OVER_HOURLY_CAP');
+  }
+  if (policy.requireMemo && !(intent.memo && String(intent.memo).trim())) return deny('MEMO_REQUIRED');
 
   return { decision: 'APPROVE', code: 'OK', reason: REASONS.OK, hash };
 }

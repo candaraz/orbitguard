@@ -8,10 +8,11 @@
     "test": "test"
   },
   "scripts": {
-    "test": "node --test test/policy.test.js",
+    "test": "node --test test/policy.test.js test/adversarial.test.js",
     "start": "node src/server.js",
     "setup": "node scripts/setup-testnet.js",
-    "demo": "node scripts/demo.js"
+    "demo": "node scripts/demo.js",
+    "mcp": "node src/mcp.js"
   },
   "keywords": [],
   "author": "",

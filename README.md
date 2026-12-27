@@ -73,7 +73,7 @@ Concurrent proposals are serialized and the daily/rolling-hour cap + duplicate s
 ## Guaranteed vs not claimed
 
 **Guaranteed (payment-level, on-chain):** the agent alone cannot move funds (multisig threshold 2; network rejects agent-only tx); the guard co-signs only policy-approved exact intents; cap/duplicate races are closed as tested above.
-**Not claimed (broader production security):** guard key custody (production needs HSM/KMS + owner auth), host compromise, policy correctness, mainnet readiness. If the guard signer is lost, funds need signer rotation by the owner (high-threshold op) — recovery procedure in `docs/ARCHITECTURE.md`.
+**Not claimed (broader production security):** guard key custody (production needs HSM/KMS + owner auth), host compromise, policy correctness, mainnet readiness. Signer recovery is **not** guaranteed: this demo is a strict 2-of-2 (agent weight 1 + guard weight 1, medium/high threshold 2) with no recovery signer registered, so losing either key leaves remaining weight 1 < 2 — neither payments nor signer rotation (a high-threshold operation) can be authorized, and funds would stay locked. Recovery is only possible when sufficient signing authority remains, e.g. a pre-registered recovery signer whose weight meets the high threshold; see `docs/ARCHITECTURE.md`.
 
 ## Honest limitations
 

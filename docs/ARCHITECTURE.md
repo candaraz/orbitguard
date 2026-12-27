@@ -1,4 +1,4 @@
-# OrbitGuard architecture
+# OrbitGuard Co-Signer architecture
 
 ## Components
 - `src/policy.js` — pure deterministic policy engine. `evaluate(policy, intent, state)` → APPROVE/DENY + reason code + intent hash. No I/O, fully unit-tested (`test/policy.test.js`, 10 tests).
@@ -23,5 +23,5 @@ Stellar's native signer/threshold model already provides exactly the enforcement
 - **Tampering after approval:** guard re-verifies built tx fields + memo hash against the approved intent before co-signing; external tx co-sign path refuses mismatches (`TX_TAMPERED`).
 - **Unauthorized policy change:** runtime policy mutation requires owner token (timing-safe compare); without a configured token policy is immutable. Agent/MCP paths cannot change policy.
 - **Restart:** spend/duplicate state rebuilt from audit file (atomic tmp+rename writes); daily cap is UTC-day based and rolls over in-process.
-- **Guard signer lost / co-signer down:** payments pause (fail-closed), funds are not lost. Recovery = owner rotates the guard signer with a high-threshold setOptions signed by agent+owner recovery signer; production should pre-register a cold recovery signer and keep guard key in HSM/KMS. Not claimed: host compromise or guard-key theft combined with agent key.
+- **Guard signer lost / co-signer down:** payments pause (fail-closed). **Recovery is not possible in this exact configuration if a key is lost:** agent weight 1 + guard weight 1 with medium/high threshold 2 and no recovery signer registered means losing either key leaves weight 1 < 2, so neither a payment nor signer rotation (high-threshold setOptions) can be authorized and funds stay locked. Recovery requires sufficient remaining signing authority — production must pre-register a cold recovery signer (weight meeting the high threshold together with a surviving signer) before funding, and keep the guard key in HSM/KMS. Not claimed: host compromise or guard-key theft combined with agent key.
 - **Dangerous operations:** guard only ever builds/co-signs a single native payment op matching the intent; setOptions/accountMerge/changeTrust are never co-signed by this service.

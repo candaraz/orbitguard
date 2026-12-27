@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OrbitGuard — live demo (Stellar testnet)</title>
+<title>OrbitGuard Co-Signer — live demo (Stellar testnet)</title>
 <style>
 :root{--bg:#0b1020;--card:#141b33;--line:#26305a;--tx:#e8ecff;--mut:#9aa6d8;--ok:#2ee6a8;--no:#ff6b81;--acc:#7c5cff}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(1000px 500px at 80% -10%,#2a1e5c,var(--bg));color:var(--tx)}
@@ -22,7 +22,7 @@ button.ghost{background:#1d2a52;border:1px solid var(--line)}
 a{color:#9db4ff}.foot{color:var(--mut);font-size:12px;margin-top:24px;line-height:1.6}
 </style></head><body><div class="wrap">
 <span class="badge">Stellar testnet · public demo · no keys, nothing can sign here</span>
-<h1>🛰️ OrbitGuard</h1>
+<h1>🛰️ OrbitGuard Co-Signer</h1>
 <p class="sub">A policy co-signer for AI-agent wallets. The agent account is a real Stellar
 multisig (agent&nbsp;1 + guard&nbsp;1, payment threshold&nbsp;2), so the agent
 <b>cannot pay alone</b> — the network rejects it. The guard co-signs only when the
@@ -48,7 +48,7 @@ no signing keys and cannot move funds. The real co-signing demo runs locally fro
 <div class="kv"><span>Approved + co-signed payment (10 XLM)</span><a target="_blank" rel="noreferrer" href="https://stellar.expert/explorer/testnet/tx/8103e28e578f9dd7f191203e012fa3d20e2c4ede08d4aca3106588be5156c375">8103e28e…c375</a></div>
 <div class="kv"><span>Agent-only payment</span><b>rejected by network: tx_failed / op_bad_auth</b></div>
 <div class="kv"><span>Over-limit &amp; non-allowlisted</span><b>DENIED, never co-signed</b></div>
-<p class="sub" style="font-size:13px">Full evidence, architecture, adversarial tests (18 tests):
+<p class="sub" style="font-size:13px">Full evidence, architecture, adversarial tests (19 tests):
 <a href="https://github.com/candaraz/orbitguard">github.com/candaraz/orbitguard</a></p>
 </section>
 
@@ -57,7 +57,7 @@ no signing keys and cannot move funds. The real co-signing demo runs locally fro
 guard co-signs only policy-approved exact intents, verified against the built transaction;
 concurrent/duplicate/daily-cap races are serialized and reserved before submit.</p>
 <p class="sub" style="font-size:13px"><b>Not claimed:</b> guard key custody (production needs HSM/KMS + owner auth),
-host compromise, policy correctness, mainnet readiness. Testnet demo, $0 at risk.</p>
+host compromise, policy correctness, mainnet readiness, signer recovery: in this 2-of-2 setup (agent 1 + guard 1, medium/high threshold 2, no recovery signer registered), losing either key leaves weight 1 &lt; 2 — payments and signer rotation become impossible and funds stay locked. Recovery is only possible if sufficient signing authority remains (e.g. a pre-registered recovery signer whose weight meets the high threshold). Testnet demo, $0 at risk.</p>
 </section>
 <p class="foot">Built for Stellar Hacks: Full Orbit. Run the real thing:
 <code>npm install &amp;&amp; npm run setup &amp;&amp; npm start</code> (testnet, friendbot, $0).</p>
